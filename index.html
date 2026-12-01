@@ -23,7 +23,7 @@
   .stat{display:flex;flex-direction:column;gap:3px}
   .stat .k{font-size:11.5px;color:var(--muted)}
   .stat .val{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:#12324f}
-  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle;border:1px solid rgba(30,40,50,.18)}
   .chips{display:flex;flex-wrap:wrap;gap:7px}
   .chip{padding:5px 11px;border-radius:14px;font-size:12px;white-space:nowrap;font-weight:600;border:1px solid transparent}
   .ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -93,29 +93,31 @@
   if(!P){document.getElementById('subline').textContent='数据文件缺失';return;}
   const D=P.d, M=P.meta, N=D.dates.length;
   const zn=['极低温','较低温','适中','较高温','极高温'];
-  const zc=['#015595','#3191d9','#8b93a1','#e08a72','#bb5241'];
-  const zt=['#015595','#1c6fa8','#5f6a78','#a8563f','#9e3f32'];
+  const zc=['#72cdc6','#a6f7d1','#f6ffb5','#cc8a87','#f23535'];
+  const zt=['#1f6f6a','#2e7d6b','#7a6a1f','#8c4e4a','#a31f1f'];
   const chipLabel=['≤ -2σ','(-2,-1]σ','(-1,+1)σ','[+1,+2)σ','≥ +2σ'];
   const tempNames=zn.map(n=>'温度·'+n);
 
   // 温度曲线：按档位拆成 5 条线，非本档位置置 null。
   // 不加 encode / 不用数字 x，保证与类目轴逐点严格对齐（缩放后不会错位）。
-  const zoneSeries=zn.map((n,k)=>{
-    const data=D.zone.map((zk,i)=>{
-      const own=zk===k;
-      const boundary=i>0&&D.zone[i-1]===k;  // 边界点同时归属前后两档，避免断线
-      return (own||boundary)?D.v[i]:null;
-    });
-    return {name:tempNames[k],type:'line',data,symbol:'none',
-      lineStyle:{width:2.5,color:zc[k]},itemStyle:{color:zc[k]},z:6,connectNulls:false};
-  });
+  const zoneData=zn.map((n,k)=>D.zone.map((zk,i)=>{
+    const own=zk===k;
+    const boundary=i>0&&D.zone[i-1]===k;  // 边界点同时归属前后两档，避免断线
+    return (own||boundary)?D.v[i]:null;
+  }));
+  // 浅色档（浅黄/薄荷）在浅底上对比不足，先铺一条深色底线再叠色，保证可读且不改用户指定色值
+  const zoneUnder=zn.map((n,k)=>({name:'underlay-'+k,type:'line',data:zoneData[k],symbol:'none',
+    lineStyle:{width:4.4,color:'rgba(45,55,65,.22)'},silent:true,z:5,connectNulls:false,
+    tooltip:{show:false},legendHoverLink:false}));
+  const zoneSeries=zn.map((n,k)=>({name:tempNames[k],type:'line',data:zoneData[k],symbol:'none',
+    lineStyle:{width:2.5,color:zc[k]},itemStyle:{color:zc[k]},z:6,connectNulls:false}));
 
   document.getElementById('subline').textContent =
     `数据区间 ${M.start} — ${M.asOf}｜样本 ${N} 个交易日｜滚动窗口 ${M.window} 交易日｜更新于 ${M.generatedAt}`;
   document.getElementById('sourceNote').textContent = M.source + '。' + M.formula + '。' + M.zoneRule +
     '。PE(TTM)按报表公告日期口径，未做剔除调整；指数与债券交易日不一致时，债券收益率沿用上一交易日。本页仅为数据呈现，不构成投资建议。';
   document.getElementById('chips').innerHTML = zn.map((n,i)=>
-    `<span class="chip" style="background:${zc[i]}14;border-color:${zc[i]}44;color:${zt[i]}">${n} ${chipLabel[i]}</span>`).join('');
+    `<span class="chip" style="background:${zc[i]}33;border-color:${zc[i]}88;color:${zt[i]}">${n} ${chipLabel[i]}</span>`).join('');
 
   const fmt=(x,n=2)=>Number(x).toFixed(n);
   function setStatus(i){
@@ -195,10 +197,10 @@
         bandLine('±2σ',D.u2,'#d8d2c4'),bandLine('±2σ',D.l2,'#d8d2c4'),
         bandLine('±1σ',D.u1,'#b9b2a3'),bandLine('±1σ',D.l1,'#b9b2a3'),
         line('滚动均值',D.mu,{lineStyle:{color:'#8c8172',width:1.6,opacity:m?1:0},z:4})
-      ].concat(zoneSeries).concat([
+      ].concat(zoneUnder, zoneSeries).concat([
         // 十字光标在两条曲线上的跟随高亮
         {id:'cursorERP',name:'cursorERP',type:'scatter',yAxisIndex:0,data:[],symbol:'circle',symbolSize:11,
-         itemStyle:{color:'#0175cc',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}},
+         itemStyle:{color:'#0175cc',borderColor:'#fff',borderWidth:2,shadowColor:'rgba(20,30,40,.35)',shadowBlur:5},z:12,silent:true,tooltip:{show:false}},
         {id:'cursorIdx',name:'cursorIdx',type:'scatter',yAxisIndex:1,data:[],symbol:'circle',symbolSize:10,
          itemStyle:{color:'#b78d77',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}}
       ])
