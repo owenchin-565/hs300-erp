@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沪深300股债性价比 · 温度图谱</title>
+<script src="./echarts.min.js"></script>
+<script src="./data.js"></script>
+<style>
+  :root{
+    --bg:#f7f9fc; --card:#ffffff; --line:#e7ecf3; --text:#192b45; --muted:#74849a; --accent:#1e88e5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;font-size:14px}
+  .wrap{max-width:1480px;margin:0 auto;padding:24px 24px 40px}
+  .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px}
+  h1{margin:0;font-size:25px;letter-spacing:.4px;font-weight:700;color:#192b45}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:7px;line-height:1.6}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 14px rgba(28,48,78,.055);padding:17px 19px;margin-bottom:14px}
+  .card.accent{border-top:3px solid var(--accent)}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+  .status{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
+  .stat{display:flex;flex-direction:column;gap:3px}
+  .stat .k{font-size:11.5px;color:var(--muted)}
+  .stat .val{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:#192b45}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{padding:5px 11px;border-radius:14px;font-size:12px;white-space:nowrap;font-weight:600;border:1px solid transparent}
+  .ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  select{border:1px solid #d8e0ea;border-radius:6px;padding:6px 9px;background:#fff;color:#2b3a50;font-size:12.5px}
+  label.chk{display:flex;align-items:center;gap:6px;color:#42536b;font-size:12.5px;cursor:pointer}
+  .chart{width:100%;height:560px}
+  .note{color:var(--muted);font-size:12px;line-height:1.75}
+  details{margin-top:6px}
+  summary{cursor:pointer;color:var(--accent);font-size:12.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 26px;margin-top:10px}
+  .grid div{border-left:2px solid #e8edf3;padding-left:10px}
+  .tag{font-weight:700;color:#2b3a50}
+  @media(max-width:760px){.chart{height:460px}h1{font-size:20px}.wrap{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>沪深300股债性价比 · 温度图谱</h1>
+      <div class="sub" id="subline">加载中…</div>
+    </div>
+    <div class="ctrls">
+      <label for="range">区间</label>
+      <select id="range">
+        <option value="all">全部</option>
+        <option value="10">近10年</option>
+        <option value="5" selected>近5年</option>
+        <option value="3">近3年</option>
+        <option value="1">近1年</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="showBand" checked> ±1/2标准差</label>
+      <label class="chk"><input type="checkbox" id="showMean" checked> 均值</label>
+      <label class="chk"><input type="checkbox" id="showIndex" checked> 指数叠加（右轴）</label>
+    </div>
+  </div>
+
+  <div class="card accent">
+    <div class="bar" style="justify-content:space-between">
+      <div class="status" id="status"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="top" class="chart"></div>
+    <div class="note" style="margin-top:4px">鼠标悬停读取分位值；左轴为温度指标（%），右轴为沪深300指数点位。</div>
+  </div>
+
+  <div class="card note">
+    <div class="grid">
+      <div><span class="tag">口径</span><br>温度指标 = 10年期国债收益率 − 100/PE(TTM)。数值越高，股票相对债券越贵；数值越低，股债性价比越高。</div>
+      <div><span class="tag">滚动窗口</span><br>均值、样本标准差（ddof=1）与分位数均取最近 1000 个交易日，逐日滚动计算。</div>
+      <div><span class="tag">温度分档</span><br>按 z=(指标−滚动均值)/滚动标准差 划分：≤−2 极低温，(−2,−1] 较低温，(−1,1) 适中，[1,2) 较高温，≥2 极高温。</div>
+      <div><span class="tag">分位值</span><br>当前指标在最近 1000 个交易日指标序列中的百分位（≤当前值的样本占比）。</div>
+    </div>
+    <details>
+      <summary>数据来源与使用限制</summary>
+      <div id="sourceNote" style="margin-top:8px"></div>
+    </details>
+  </div>
+</div>
+
+<script>
+(function(){
+  const P = window.ERP_DATA;
+  if(!P){document.getElementById('subline').textContent='数据文件缺失';return;}
+  const D=P.d, M=P.meta, N=D.dates.length;
+  const zn=['极低温','较低温','适中','较高温','极高温'];
+  const zc=['#1e88e5','#64b5f6','#9aa8b8','#ffa726','#ef5350'];
+  const chipLabel=['≤ -2σ','(-2,-1]σ','(-1,+1)σ','[+1,+2)σ','≥ +2σ'];
+  const tempNames=zn.map(n=>'温度·'+n);
+
+  // 温度曲线：按档位拆成 5 条线，非本档位置置 null。
+  // 不加 encode / 不用数字 x，保证与类目轴逐点严格对齐（缩放后不会错位）。
+  const zoneSeries=zn.map((n,k)=>{
+    const data=D.zone.map((zk,i)=>{
+      const own=zk===k;
+      const boundary=i>0&&D.zone[i-1]===k;  // 边界点同时归属前后两档，避免断线
+      return (own||boundary)?D.v[i]:null;
+    });
+    return {name:tempNames[k],type:'line',data,symbol:'none',
+      lineStyle:{width:2.5,color:zc[k]},itemStyle:{color:zc[k]},z:6,connectNulls:false};
+  });
+
+  document.getElementById('subline').textContent =
+    `数据区间 ${M.start} — ${M.asOf}｜样本 ${N} 个交易日｜滚动窗口 ${M.window} 交易日｜更新于 ${M.generatedAt}`;
+  document.getElementById('sourceNote').textContent = M.source + '。' + M.formula + '。' + M.zoneRule +
+    '。PE(TTM)按报表公告日期口径，未做剔除调整；指数与债券交易日不一致时，债券收益率沿用上一交易日。本页仅为数据呈现，不构成投资建议。';
+  document.getElementById('chips').innerHTML = zn.map((n,i)=>
+    `<span class="chip" style="background:${zc[i]}1a;border-color:${zc[i]}55;color:${zc[i]}">${n} ${chipLabel[i]}</span>`).join('');
+
+  const fmt=(x,n=2)=>Number(x).toFixed(n);
+  function setStatus(i){
+    const z=D.z[i], k=D.zone[i];
+    document.getElementById('status').innerHTML = `
+      <div class="stat"><div class="k">${D.dates[i]} 温度</div><div class="val"><span class="dot" style="background:${zc[k]}"></span>${zn[k]}</div></div>
+      <div class="stat"><div class="k">温度指标</div><div class="val">${fmt(D.v[i])}%</div></div>
+      <div class="stat"><div class="k">股债性价比 ERP</div><div class="val">${fmt(D.erp[i])}%</div></div>
+      <div class="stat"><div class="k">滚动分位</div><div class="val">${fmt(D.pct[i],1)}%</div></div>
+      <div class="stat"><div class="k">偏离度 z</div><div class="val">${z>=0?'+':''}${fmt(z)}σ</div></div>
+      <div class="stat"><div class="k">PE(TTM) / 10Y</div><div class="val" style="font-size:16px">${fmt(D.pe[i],1)} / ${fmt(D.bond[i],2)}%</div></div>`;
+  }
+  setStatus(N-1);
+
+  const chart=echarts.init(document.getElementById('top'),null,{renderer:'canvas'});
+
+  const line=(name,data,opt={})=>Object.assign({name,type:'line',data,symbol:'none',smooth:false,
+    connectNulls:false,silent:true,z:3,
+    itemStyle:opt.lineStyle&&opt.lineStyle.color?{color:opt.lineStyle.color}:{color:'#b7c0ca'}},opt);
+
+  function tip(params){
+    const arr=Array.isArray(params)?params:[params];
+    let i=-1;
+    for(const p of arr){if(typeof p.seriesName==='string'&&p.seriesName.indexOf('温度·')===0){i=p.dataIndex;break;}}
+    if(i<0&&arr[0])i=arr[0].dataIndex;
+    if(i<0)return '';
+    const z=D.z[i], k=D.zone[i];
+    const row=(a,b)=>`<tr><td style="color:#687586;padding-right:16px">${a}</td><td style="font-variant-numeric:tabular-nums"><b>${b}</b></td></tr>`;
+    return `<div style="font-size:13px"><div style="font-weight:700;margin-bottom:6px">${D.dates[i]} · ${zn[k]}</div>`+
+      `<table>`+row('温度指标（10Y−1/PE）',fmt(D.v[i])+'%')+
+      row('股债性价比 ERP',fmt(D.erp[i])+'%')+
+      row('滚动分位（近1000日）',fmt(D.pct[i],1)+'%')+
+      row('偏离度 z',(z>=0?'+':'')+fmt(z)+'σ')+
+      row('滚动均值 μ',fmt(D.mu[i])+'%')+
+      row('μ±1σ',fmt(D.l1[i])+'% ~ '+fmt(D.u1[i])+'%')+
+      row('μ±2σ',fmt(D.l2[i])+'% ~ '+fmt(D.u2[i])+'%')+
+      row('PE(TTM) / 10Y',fmt(D.pe[i],2)+' / '+fmt(D.bond[i],2)+'%')+
+      row('沪深300收盘',fmt(D.close[i],1))+`</table></div>`;
+  }
+
+  let showBand=true, showMean=true, showIndex=true, curRange='5';
+  function build(){
+    const b=showBand, m=showMean, ix=showIndex;
+    const bandLine=(name,data,color)=>line(name,data,{lineStyle:{color,width:1,type:'dashed',opacity:b?1:0},z:3});
+    return {
+      animation:false,
+      grid:{left:62,right:70,top:46,bottom:58},
+      title:{text:'沪深300股债性价比 · 滚动1000交易日温度带',left:'center',top:8,
+        textStyle:{fontSize:15,color:'#192b45',fontWeight:600}},
+      legend:{top:32,left:'center',itemWidth:18,itemHeight:9,textStyle:{fontSize:11.5,color:'#6d7d93'},
+        selectedMode:false,data:tempNames.concat(['滚动均值','±1σ','±2σ','沪深300指数'])},
+      tooltip:{trigger:'axis',axisPointer:{type:'cross',snap:true,label:{backgroundColor:'#1e88e5'}},
+        backgroundColor:'rgba(255,255,255,.98)',borderColor:'#dfe6ef',textStyle:{color:'#192b45'},formatter:tip},
+      xAxis:{type:'category',data:D.dates,boundaryGap:false,axisLine:{lineStyle:{color:'#b3c0d0'}},
+        axisLabel:{color:'#6d7d93',fontSize:11},splitLine:{show:false}},
+      yAxis:[
+        {type:'value',name:'%',nameTextStyle:{color:'#74849a'},axisLabel:{color:'#6d7d93',formatter:v=>v+'%'},
+         splitLine:{lineStyle:{color:'#f0f3f7'}},axisLine:{show:true,lineStyle:{color:'#b3c0d0'}}},
+        {type:'value',name:'点',position:'right',axisLabel:{color:'#c08a8a'},splitLine:{show:false},
+         axisLine:{show:true,lineStyle:{color:'#e0bcbc'}},scale:true}
+      ],
+      dataZoom:[
+        {type:'inside',xAxisIndex:0,start:0,end:100},
+        {type:'slider',xAxisIndex:0,height:18,bottom:14,borderColor:'#dfe6ef',textStyle:{color:'#74849a',fontSize:10}}
+      ],
+      series:[
+        line('沪深300指数',D.close,{yAxisIndex:1,z:1,
+          lineStyle:{color:'rgba(239,115,115,.40)',width:1,opacity:ix?1:0},
+          areaStyle:{color:'rgba(239,138,138,.065)',opacity:ix?1:0}}),
+        // 用 stackStrategy:'all' 让负的下界与正的跨度一起堆叠，避免 ECharts 默认把正负值分开堆叠导致色带错位
+        line('band2base',D.l2,{lineStyle:{opacity:0},areaStyle:{opacity:0},stack:'band2',stackStrategy:'all',z:1}),
+        line('band2',D.u2.map((u,i)=>u-D.l2[i]),{lineStyle:{opacity:0},
+          areaStyle:{color:'rgba(30,136,229,.028)',opacity:b?1:0},stack:'band2',stackStrategy:'all',z:1}),
+        line('band1base',D.l1,{lineStyle:{opacity:0},areaStyle:{opacity:0},stack:'band1',stackStrategy:'all',z:1}),
+        line('band1',D.u1.map((u,i)=>u-D.l1[i]),{lineStyle:{opacity:0},
+          areaStyle:{color:'rgba(30,136,229,.065)',opacity:b?1:0},stack:'band1',stackStrategy:'all',z:1}),
+        bandLine('±2σ',D.u2,'#cbd7e5'),bandLine('±2σ',D.l2,'#cbd7e5'),
+        bandLine('±1σ',D.u1,'#a4b4c7'),bandLine('±1σ',D.l1,'#a4b4c7'),
+        line('滚动均值',D.mu,{lineStyle:{color:'#78909c',width:1.6,opacity:m?1:0},z:4})
+      ].concat(zoneSeries).concat([
+        // 十字光标在两条曲线上的跟随高亮
+        {id:'cursorERP',name:'cursorERP',type:'scatter',yAxisIndex:0,data:[],symbol:'circle',symbolSize:11,
+         itemStyle:{color:'#1e88e5',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}},
+        {id:'cursorIdx',name:'cursorIdx',type:'scatter',yAxisIndex:1,data:[],symbol:'circle',symbolSize:10,
+         itemStyle:{color:'#e15b5b',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}}
+      ])
+    };
+  }
+  chart.setOption(build(),true);
+
+  function syncCursor(i){
+    if(i<0||i>=N||D.z[i]===undefined){
+      chart.setOption({series:[{id:'cursorERP',data:[]},{id:'cursorIdx',data:[]}]});
+      return;
+    }
+    setStatus(i);
+    chart.setOption({series:[
+      {id:'cursorERP',data:[[D.dates[i],D.v[i]]],itemStyle:{color:zc[D.zone[i]]}},
+      {id:'cursorIdx',data:[[D.dates[i],D.close[i]]]}
+    ]});
+  }
+  chart.on('updateAxisPointer',e=>{
+    const a=e.axesInfo&&e.axesInfo[0];
+    if(!a)return;
+    let i=a.value;
+    if(typeof i==='string')i=D.dates.indexOf(i);
+    syncCursor(i);
+  });
+  chart.on('globalout',()=>syncCursor(-1));
+
+  function applyRange(v){
+    curRange=v;
+    let start=0;
+    if(v!=='all'){
+      const last=new Date(D.dates[N-1]+'T00:00:00Z');
+      last.setUTCFullYear(last.getUTCFullYear()-parseInt(v));
+      const target=last.toISOString().slice(0,10);
+      start=D.dates.findIndex(d=>d>=target);
+      if(start<0)start=0;
+    }
+    chart.dispatchAction({type:'dataZoom',start:100*start/N,end:100});
+  }
+  document.getElementById('range').addEventListener('change',e=>applyRange(e.target.value));
+  [['showBand','showBand'],['showMean','showMean'],['showIndex','showIndex']].forEach(([id,key])=>{
+    document.getElementById(id).addEventListener('change',e=>{
+      if(key==='showBand')showBand=e.target.checked;
+      if(key==='showMean')showMean=e.target.checked;
+      if(key==='showIndex')showIndex=e.target.checked;
+      chart.setOption(build(),true);
+      applyRange(curRange);
+    });
+  });
+  window.addEventListener('resize',()=>chart.resize());
+  applyRange('5');
+})();
+</script>
+</body>
+</html>
