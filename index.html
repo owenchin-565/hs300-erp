@@ -105,12 +105,10 @@
     const boundary=i>0&&D.zone[i-1]===k;  // 边界点同时归属前后两档，避免断线
     return (own||boundary)?D.v[i]:null;
   }));
-  // 浅色档（浅黄/薄荷）在浅底上对比不足，先铺一条深色底线再叠色，保证可读且不改用户指定色值
-  const zoneUnder=zn.map((n,k)=>({name:'underlay-'+k,type:'line',data:zoneData[k],symbol:'none',
-    lineStyle:{width:4.4,color:'rgba(45,55,65,.22)'},silent:true,z:5,connectNulls:false,
-    tooltip:{show:false},legendHoverLink:false}));
+  // 指定的浅黄/薄荷在浅底上对比不足：用阴影做「下层背景」，曲线颜色本身在上层，不改变指定色值
   const zoneSeries=zn.map((n,k)=>({name:tempNames[k],type:'line',data:zoneData[k],symbol:'none',
-    lineStyle:{width:2.5,color:zc[k]},itemStyle:{color:zc[k]},z:6,connectNulls:false}));
+    lineStyle:{width:3,color:zc[k],shadowColor:'rgba(35,45,55,.32)',shadowBlur:4,shadowOffsetY:0},
+    itemStyle:{color:zc[k]},z:6,connectNulls:false}));
 
   document.getElementById('subline').textContent =
     `数据区间 ${M.start} — ${M.asOf}｜样本 ${N} 个交易日｜滚动窗口 ${M.window} 交易日｜更新于 ${M.generatedAt}`;
@@ -197,7 +195,7 @@
         bandLine('±2σ',D.u2,'#d8d2c4'),bandLine('±2σ',D.l2,'#d8d2c4'),
         bandLine('±1σ',D.u1,'#b9b2a3'),bandLine('±1σ',D.l1,'#b9b2a3'),
         line('滚动均值',D.mu,{lineStyle:{color:'#8c8172',width:1.6,opacity:m?1:0},z:4})
-      ].concat(zoneUnder, zoneSeries).concat([
+      ].concat(zoneSeries).concat([
         // 十字光标在两条曲线上的跟随高亮
         {id:'cursorERP',name:'cursorERP',type:'scatter',yAxisIndex:0,data:[],symbol:'circle',symbolSize:11,
          itemStyle:{color:'#0175cc',borderColor:'#fff',borderWidth:2,shadowColor:'rgba(20,30,40,.35)',shadowBlur:5},z:12,silent:true,tooltip:{show:false}},
