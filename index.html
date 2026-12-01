@@ -8,7 +8,7 @@
 <script src="./data.js"></script>
 <style>
   :root{
-    --bg:#fbf8f1; --card:#ffffff; --line:#e8e1d2; --text:#12324f; --muted:#63707e; --accent:#0175cc;
+    --bg:#ffffff; --card:#ffffff; --line:#e8e1d2; --text:#12324f; --muted:#63707e; --accent:#0175cc;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;font-size:14px}
@@ -162,6 +162,7 @@
     const bandLine=(name,data,color)=>line(name,data,{lineStyle:{color,width:1,type:'dashed',opacity:b?1:0},z:3});
     return {
       animation:false,
+      backgroundColor:'#ffffff',
       grid:{left:62,right:70,top:46,bottom:58},
       title:{text:'沪深300股债性价比 · 滚动1000交易日温度带',left:'center',top:8,
         textStyle:{fontSize:15,color:'#12324f',fontWeight:600}},
