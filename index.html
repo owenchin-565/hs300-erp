@@ -8,27 +8,27 @@
 <script src="./data.js"></script>
 <style>
   :root{
-    --bg:#f7f9fc; --card:#ffffff; --line:#e7ecf3; --text:#192b45; --muted:#74849a; --accent:#1e88e5;
+    --bg:#fbf8f1; --card:#ffffff; --line:#e8e1d2; --text:#12324f; --muted:#63707e; --accent:#0175cc;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;font-size:14px}
   .wrap{max-width:1480px;margin:0 auto;padding:24px 24px 40px}
   .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px}
-  h1{margin:0;font-size:25px;letter-spacing:.4px;font-weight:700;color:#192b45}
+  h1{margin:0;font-size:25px;letter-spacing:.4px;font-weight:700;color:#12324f}
   .sub{color:var(--muted);font-size:12.5px;margin-top:7px;line-height:1.6}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 14px rgba(28,48,78,.055);padding:17px 19px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px rgba(80,64,40,.06);padding:17px 19px;margin-bottom:14px}
   .card.accent{border-top:3px solid var(--accent)}
   .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
   .status{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
   .stat{display:flex;flex-direction:column;gap:3px}
   .stat .k{font-size:11.5px;color:var(--muted)}
-  .stat .val{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:#192b45}
+  .stat .val{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:#12324f}
   .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
   .chips{display:flex;flex-wrap:wrap;gap:7px}
   .chip{padding:5px 11px;border-radius:14px;font-size:12px;white-space:nowrap;font-weight:600;border:1px solid transparent}
   .ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-  select{border:1px solid #d8e0ea;border-radius:6px;padding:6px 9px;background:#fff;color:#2b3a50;font-size:12.5px}
-  label.chk{display:flex;align-items:center;gap:6px;color:#42536b;font-size:12.5px;cursor:pointer}
+  select{border:1px solid #ddd6c7;border-radius:6px;padding:6px 9px;background:#fff;color:#24384f;font-size:12.5px}
+  label.chk{display:flex;align-items:center;gap:6px;color:#4b5a6b;font-size:12.5px;cursor:pointer}
   .chart{width:100%;height:560px}
   .note{color:var(--muted);font-size:12px;line-height:1.75}
   details{margin-top:6px}
@@ -93,7 +93,8 @@
   if(!P){document.getElementById('subline').textContent='数据文件缺失';return;}
   const D=P.d, M=P.meta, N=D.dates.length;
   const zn=['极低温','较低温','适中','较高温','极高温'];
-  const zc=['#1e88e5','#64b5f6','#9aa8b8','#ffa726','#ef5350'];
+  const zc=['#015595','#3191d9','#8b93a1','#e08a72','#bb5241'];
+  const zt=['#015595','#1c6fa8','#5f6a78','#a8563f','#9e3f32'];
   const chipLabel=['≤ -2σ','(-2,-1]σ','(-1,+1)σ','[+1,+2)σ','≥ +2σ'];
   const tempNames=zn.map(n=>'温度·'+n);
 
@@ -114,7 +115,7 @@
   document.getElementById('sourceNote').textContent = M.source + '。' + M.formula + '。' + M.zoneRule +
     '。PE(TTM)按报表公告日期口径，未做剔除调整；指数与债券交易日不一致时，债券收益率沿用上一交易日。本页仅为数据呈现，不构成投资建议。';
   document.getElementById('chips').innerHTML = zn.map((n,i)=>
-    `<span class="chip" style="background:${zc[i]}1a;border-color:${zc[i]}55;color:${zc[i]}">${n} ${chipLabel[i]}</span>`).join('');
+    `<span class="chip" style="background:${zc[i]}14;border-color:${zc[i]}44;color:${zt[i]}">${n} ${chipLabel[i]}</span>`).join('');
 
   const fmt=(x,n=2)=>Number(x).toFixed(n);
   function setStatus(i){
@@ -163,43 +164,43 @@
       animation:false,
       grid:{left:62,right:70,top:46,bottom:58},
       title:{text:'沪深300股债性价比 · 滚动1000交易日温度带',left:'center',top:8,
-        textStyle:{fontSize:15,color:'#192b45',fontWeight:600}},
-      legend:{top:32,left:'center',itemWidth:18,itemHeight:9,textStyle:{fontSize:11.5,color:'#6d7d93'},
+        textStyle:{fontSize:15,color:'#12324f',fontWeight:600}},
+      legend:{top:32,left:'center',itemWidth:18,itemHeight:9,textStyle:{fontSize:11.5,color:'#6b7683'},
         selectedMode:false,data:tempNames.concat(['滚动均值','±1σ','±2σ','沪深300指数'])},
-      tooltip:{trigger:'axis',axisPointer:{type:'cross',snap:true,label:{backgroundColor:'#1e88e5'}},
-        backgroundColor:'rgba(255,255,255,.98)',borderColor:'#dfe6ef',textStyle:{color:'#192b45'},formatter:tip},
-      xAxis:{type:'category',data:D.dates,boundaryGap:false,axisLine:{lineStyle:{color:'#b3c0d0'}},
-        axisLabel:{color:'#6d7d93',fontSize:11},splitLine:{show:false}},
+      tooltip:{trigger:'axis',axisPointer:{type:'cross',snap:true,label:{backgroundColor:'#0175cc'}},
+        backgroundColor:'rgba(255,255,255,.98)',borderColor:'#e8e1d2',textStyle:{color:'#12324f'},formatter:tip},
+      xAxis:{type:'category',data:D.dates,boundaryGap:false,axisLine:{lineStyle:{color:'#c9c2b3'}},
+        axisLabel:{color:'#6b7683',fontSize:11},splitLine:{show:false}},
       yAxis:[
-        {type:'value',name:'%',nameTextStyle:{color:'#74849a'},axisLabel:{color:'#6d7d93',formatter:v=>v+'%'},
-         splitLine:{lineStyle:{color:'#f0f3f7'}},axisLine:{show:true,lineStyle:{color:'#b3c0d0'}}},
-        {type:'value',name:'点',position:'right',axisLabel:{color:'#c08a8a'},splitLine:{show:false},
-         axisLine:{show:true,lineStyle:{color:'#e0bcbc'}},scale:true}
+        {type:'value',name:'%',nameTextStyle:{color:'#63707e'},axisLabel:{color:'#6b7683',formatter:v=>v+'%'},
+         splitLine:{lineStyle:{color:'#f3eee4'}},axisLine:{show:true,lineStyle:{color:'#c9c2b3'}}},
+        {type:'value',name:'点',position:'right',axisLabel:{color:'#b78d77'},splitLine:{show:false},
+         axisLine:{show:true,lineStyle:{color:'#ddc9b9'}},scale:true}
       ],
       dataZoom:[
         {type:'inside',xAxisIndex:0,start:0,end:100},
-        {type:'slider',xAxisIndex:0,height:18,bottom:14,borderColor:'#dfe6ef',textStyle:{color:'#74849a',fontSize:10}}
+        {type:'slider',xAxisIndex:0,height:18,bottom:14,borderColor:'#e8e1d2',textStyle:{color:'#63707e',fontSize:10}}
       ],
       series:[
         line('沪深300指数',D.close,{yAxisIndex:1,z:1,
-          lineStyle:{color:'rgba(239,115,115,.40)',width:1,opacity:ix?1:0},
-          areaStyle:{color:'rgba(239,138,138,.065)',opacity:ix?1:0}}),
+          lineStyle:{color:'rgba(183,141,119,.55)',width:1,opacity:ix?1:0},
+          areaStyle:{color:'rgba(183,141,119,.08)',opacity:ix?1:0}}),
         // 用 stackStrategy:'all' 让负的下界与正的跨度一起堆叠，避免 ECharts 默认把正负值分开堆叠导致色带错位
         line('band2base',D.l2,{lineStyle:{opacity:0},areaStyle:{opacity:0},stack:'band2',stackStrategy:'all',z:1}),
         line('band2',D.u2.map((u,i)=>u-D.l2[i]),{lineStyle:{opacity:0},
-          areaStyle:{color:'rgba(30,136,229,.028)',opacity:b?1:0},stack:'band2',stackStrategy:'all',z:1}),
+          areaStyle:{color:'rgba(1,117,204,.022)',opacity:b?1:0},stack:'band2',stackStrategy:'all',z:1}),
         line('band1base',D.l1,{lineStyle:{opacity:0},areaStyle:{opacity:0},stack:'band1',stackStrategy:'all',z:1}),
         line('band1',D.u1.map((u,i)=>u-D.l1[i]),{lineStyle:{opacity:0},
-          areaStyle:{color:'rgba(30,136,229,.065)',opacity:b?1:0},stack:'band1',stackStrategy:'all',z:1}),
-        bandLine('±2σ',D.u2,'#cbd7e5'),bandLine('±2σ',D.l2,'#cbd7e5'),
-        bandLine('±1σ',D.u1,'#a4b4c7'),bandLine('±1σ',D.l1,'#a4b4c7'),
-        line('滚动均值',D.mu,{lineStyle:{color:'#78909c',width:1.6,opacity:m?1:0},z:4})
+          areaStyle:{color:'rgba(1,117,204,.055)',opacity:b?1:0},stack:'band1',stackStrategy:'all',z:1}),
+        bandLine('±2σ',D.u2,'#d8d2c4'),bandLine('±2σ',D.l2,'#d8d2c4'),
+        bandLine('±1σ',D.u1,'#b9b2a3'),bandLine('±1σ',D.l1,'#b9b2a3'),
+        line('滚动均值',D.mu,{lineStyle:{color:'#8c8172',width:1.6,opacity:m?1:0},z:4})
       ].concat(zoneSeries).concat([
         // 十字光标在两条曲线上的跟随高亮
         {id:'cursorERP',name:'cursorERP',type:'scatter',yAxisIndex:0,data:[],symbol:'circle',symbolSize:11,
-         itemStyle:{color:'#1e88e5',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}},
+         itemStyle:{color:'#0175cc',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}},
         {id:'cursorIdx',name:'cursorIdx',type:'scatter',yAxisIndex:1,data:[],symbol:'circle',symbolSize:10,
-         itemStyle:{color:'#e15b5b',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}}
+         itemStyle:{color:'#b78d77',borderColor:'#fff',borderWidth:2},z:12,silent:true,tooltip:{show:false}}
       ])
     };
   }
